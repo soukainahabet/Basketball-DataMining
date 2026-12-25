@@ -1,0 +1,38 @@
+# Environnement virtuel
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets et configuration locale
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+credentials*.json
+
+# Fichiers temporaires et système
+*.tmp
+*.bak
+*.swp
+*.log
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Support de cours du professeur (droits d'auteur de l'enseignant, non redistribuable)
+DataMining.pdf

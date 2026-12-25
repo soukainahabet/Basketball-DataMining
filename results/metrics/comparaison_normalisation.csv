@@ -1,0 +1,7 @@
+modele,normalisation,accuracy
+K-NN (k=25),Aucune,0.6096353235728881
+Rég. logistique,Aucune,0.6337994291960374
+K-NN (k=25),Min-Max,0.6035703121789764
+Rég. logistique,Min-Max,0.633742999030822
+K-NN (k=25),Z-score,0.6026659738331772
+Rég. logistique,Z-score,0.6317057604134779

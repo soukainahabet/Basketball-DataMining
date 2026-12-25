@@ -1,0 +1,9 @@
+modele,fenetre,accuracy
+Rég. logistique,5 matchs,0.6183524606795521
+Random Forest,5 matchs,0.6113765828000594
+Rég. logistique,10 matchs,0.6317057604134779
+Random Forest,10 matchs,0.6220505105664142
+Rég. logistique,20 matchs,0.6391149300050538
+Random Forest,20 matchs,0.6415634594121202
+Rég. logistique,Saison entière,0.6445997553105725
+Random Forest,Saison entière,0.6400481564986535

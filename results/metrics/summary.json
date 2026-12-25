@@ -1,0 +1,192 @@
+{
+  "dataset": {
+    "source": "https://github.com/NocturneBear/NBA-Data-2010-2024",
+    "licence": "MIT",
+    "fichier": "regular_season_totals_2010_2024.csv",
+    "lignes_brutes": 33316,
+    "colonnes_brutes": 57,
+    "matchs": 16658,
+    "matchs_modelises_v2": 15549
+  },
+  "split": {
+    "train": [
+      "2010-11",
+      "2011-12",
+      "2012-13",
+      "2013-14",
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19",
+      "2019-20",
+      "2020-21"
+    ],
+    "validation": [
+      "2021-22"
+    ],
+    "test": [
+      "2022-23",
+      "2023-24"
+    ],
+    "n_train": 12097,
+    "n_val": 1152,
+    "n_test": 2300
+  },
+  "home_win_rate_test": 0.5604347826086956,
+  "v1": {
+    "fenetre": "10 matchs",
+    "variables": 34
+  },
+  "v2": {
+    "fenetre": "Saison entière",
+    "variables": [
+      "ELO",
+      "R_FG_PCT",
+      "R_PTS",
+      "R_OPP_PTS",
+      "R_FG3_PCT",
+      "R_DREB",
+      "R_AST",
+      "R_TOV",
+      "R_BLK",
+      "R_PF",
+      "R_FG3A",
+      "R_FT_PCT",
+      "R_STL",
+      "R_OREB",
+      "R_FGA",
+      "BACK_TO_BACK",
+      "R_FTA",
+      "REST_DAYS",
+      "GAMES_PLAYED"
+    ],
+    "best_depth": 4,
+    "best_k": 601,
+    "best_weights": "distance",
+    "best_knn_scaler": "Aucune",
+    "best_rf": {
+      "max_depth": null,
+      "min_samples_leaf": 10
+    },
+    "best_C": 0.001
+  },
+  "resultats_v1": {
+    "Référence (domicile gagne)": {
+      "accuracy": 0.5604,
+      "taux_erreur": 0.4396,
+      "precision": 0.5604,
+      "recall": 1.0,
+      "f1": 0.7183,
+      "roc_auc": 0.5
+    },
+    "Rég. logistique": {
+      "accuracy": 0.6157,
+      "taux_erreur": 0.3843,
+      "precision": 0.6454,
+      "recall": 0.6974,
+      "f1": 0.6704,
+      "roc_auc": 0.6648
+    },
+    "Arbre de décision": {
+      "accuracy": 0.5309,
+      "taux_erreur": 0.4691,
+      "precision": 0.5827,
+      "recall": 0.5741,
+      "f1": 0.5784,
+      "roc_auc": 0.5249
+    },
+    "Random Forest": {
+      "accuracy": 0.6096,
+      "taux_erreur": 0.3904,
+      "precision": 0.6399,
+      "recall": 0.6936,
+      "f1": 0.6657,
+      "roc_auc": 0.6424
+    },
+    "K-NN": {
+      "accuracy": 0.5674,
+      "taux_erreur": 0.4326,
+      "precision": 0.6046,
+      "recall": 0.6594,
+      "f1": 0.6308,
+      "roc_auc": 0.5677
+    }
+  },
+  "resultats_v2": {
+    "Référence (domicile gagne)": {
+      "accuracy": 0.5604,
+      "taux_erreur": 0.4396,
+      "precision": 0.5604,
+      "recall": 1.0,
+      "f1": 0.7183,
+      "roc_auc": 0.5
+    },
+    "Rég. logistique": {
+      "accuracy": 0.6483,
+      "taux_erreur": 0.3517,
+      "precision": 0.6474,
+      "recall": 0.8177,
+      "f1": 0.7227,
+      "roc_auc": 0.6966
+    },
+    "Arbre de décision": {
+      "accuracy": 0.6374,
+      "taux_erreur": 0.3626,
+      "precision": 0.6437,
+      "recall": 0.7905,
+      "f1": 0.7096,
+      "roc_auc": 0.6828
+    },
+    "Random Forest": {
+      "accuracy": 0.6404,
+      "taux_erreur": 0.3596,
+      "precision": 0.649,
+      "recall": 0.7804,
+      "f1": 0.7087,
+      "roc_auc": 0.6858
+    },
+    "K-NN": {
+      "accuracy": 0.6383,
+      "taux_erreur": 0.3617,
+      "precision": 0.6449,
+      "recall": 0.789,
+      "f1": 0.7097,
+      "roc_auc": 0.6866
+    }
+  },
+  "accuracy_avec_fuite": 0.8321,
+  "intervalles_confiance": {
+    "Référence (domicile gagne)": {
+      "accuracy": 0.5604,
+      "IC95_bas": 0.5413,
+      "IC95_haut": 0.5804
+    },
+    "Règle Elo (sans apprentissage)": {
+      "accuracy": 0.6339,
+      "IC95_bas": 0.6161,
+      "IC95_haut": 0.6535
+    },
+    "Arbre de décision": {
+      "accuracy": 0.6374,
+      "IC95_bas": 0.6191,
+      "IC95_haut": 0.6561
+    },
+    "K-NN": {
+      "accuracy": 0.6383,
+      "IC95_bas": 0.62,
+      "IC95_haut": 0.6578
+    },
+    "Random Forest": {
+      "accuracy": 0.6404,
+      "IC95_bas": 0.6222,
+      "IC95_haut": 0.66
+    },
+    "Rég. logistique": {
+      "accuracy": 0.6483,
+      "IC95_bas": 0.63,
+      "IC95_haut": 0.667
+    }
+  },
+  "accuracy_arbre_profondeur3": 0.6374
+}

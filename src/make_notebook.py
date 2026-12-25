@@ -1,9 +1,15 @@
-"""Génère notebooks/basketball_data_mining.ipynb (cellules markdown + code).
+"""Génère le notebook autonome notebooks/basketball_data_mining.ipynb (cellules markdown + code).
 
-Usage : python src/make_notebook.py
+Usage : python src/make_notebook.py [chemin_de_sortie.ipynb]
+        (sans argument : écrit notebooks/basketball_data_mining.ipynb)
 Le notebook est ensuite exécuté avec :
     jupyter nbconvert --to notebook --execute --inplace notebooks/basketball_data_mining.ipynb
+
+Le notebook produit est autonome : il télécharge le CSV et src/features.py depuis GitHub
+(commit figé 49e9d2c, empreintes SHA-256 vérifiées) et écrit ses résultats dans
+./basketball_data_mining/ à côté du notebook (ou /kaggle/working/basketball_data_mining/ sur Kaggle).
 """
+import sys
 from pathlib import Path
 
 import nbformat as nbf
@@ -55,13 +61,162 @@ md("""
 """)
 
 md("""
+> ### Mode d'emploi (Kaggle)
+> 1. Sur Kaggle : **Create → New Notebook**, puis **File → Import Notebook** et choisir ce fichier.
+> 2. Dans le panneau **Settings** : **Internet → On**. Aucun GPU n'est nécessaire (**Accelerator : None**).
+> 3. Cliquer sur **Run All**. L'exécution complète prend environ 5 à 10 minutes sur un processeur Kaggle.
+>
+> Aucun fichier n'est à ajouter. Le notebook télécharge lui-même le jeu de données et le module `features.py` depuis le dépôt GitHub public du projet,
+> à un commit figé, et vérifie leur intégrité (SHA-256). Tous les résultats (figures, métriques, données préparées) sont écrits dans
+> `/kaggle/working/basketball_data_mining/` et sont visibles dans l'onglet **Output**.
+>
+> Le notebook fonctionne aussi hors de Kaggle (Jupyter local avec accès Internet) : les fichiers sont alors placés dans `./basketball_data_mining/`.
+""")
+
+md("""
 ## 0. Configuration de l'environnement
 
-Le notebook détecte automatiquement son environnement :
-- **en local** (dépôt cloné) : données lues dans `data/raw/`, module `src/features.py`, résultats écrits dans `results/` ;
-- **sur Kaggle** : le CSV et `features.py` sont cherchés dans les Datasets ajoutés en entrée (`/kaggle/input/`, en lecture seule), et les résultats sont écrits dans `/kaggle/working/`.
+Cette section prépare l'exécution en trois étapes :
+1. **Dépendances** : vérification des bibliothèques nécessaires. Seules celles qui sont absentes ou plus anciennes que les versions testées sont installées. Les autres ne sont pas modifiées, pour ne pas perturber l'environnement Kaggle.
+2. **Ressources** : téléchargement du jeu de données original et du module `features.py` depuis le dépôt GitHub [soukainahabet/Basketball-DataMining](https://github.com/soukainahabet/Basketball-DataMining), au commit figé `49e9d2c`. Chaque fichier est contrôlé (taille et empreinte SHA-256).
+3. **Configuration** : imports, chemins de travail, graine aléatoire et style des graphiques.
 """)
+md("### 0.1 Vérification des dépendances")
+code(r"""
+# 0.1 Dépendances : installer uniquement ce qui manque ou est trop ancien
+import sys, subprocess, importlib.metadata as _md
+
+# paquet pip -> (nom d'import, version minimale testée)
+REQUIS = {
+    "numpy":        ("numpy",      (1, 26)),
+    "pandas":       ("pandas",     (2, 2)),
+    "scikit-learn": ("sklearn",    (1, 5)),
+    "matplotlib":   ("matplotlib", (3, 8)),
+    "seaborn":      ("seaborn",    (0, 12)),
+}
+
+def _version(v):
+    out = []
+    for part in v.split(".")[:2]:
+        num = "".join(ch for ch in part if ch.isdigit())
+        out.append(int(num) if num else 0)
+    return tuple(out)
+
+a_installer = []
+for paquet, (module, minimum) in REQUIS.items():
+    try:
+        v = _md.version(paquet)
+        ok = _version(v) >= minimum
+        print(f"{paquet:13s} {v:10s} {'OK' if ok else 'trop ancien (minimum ' + '.'.join(map(str, minimum)) + ')'}")
+    except _md.PackageNotFoundError:
+        ok = False
+        print(f"{paquet:13s} {'absent':10s} à installer")
+    if not ok:
+        a_installer.append(f"{paquet}>={'.'.join(map(str, minimum))}")
+
+if a_installer:
+    print("Installation :", a_installer)
+    try:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *a_installer])
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(
+            "Échec de l'installation des dépendances. Sur Kaggle, vérifiez que Internet est activé "
+            "(Settings → Internet → On), puis relancez le notebook.") from e
+    print("Installation terminée. Si numpy ou pandas ont été mis à jour, redémarrez le noyau "
+          "(Run → Restart & clear cell outputs) puis relancez Run All.")
+else:
+    print("Toutes les dépendances sont présentes : aucune installation nécessaire.")
+""")
+
+md("""
+### 0.2 Téléchargement des ressources du projet
+
+Les fichiers sont téléchargés depuis GitHub à un **commit figé** (et non depuis une branche qui pourrait évoluer). Ainsi, le notebook utilise toujours exactement les mêmes données et le même code. Une empreinte SHA-256 différente de celle attendue arrête l'exécution.
+""")
+code(r"""
+# 0.2 Téléchargement et vérification des ressources
+import os, hashlib, shutil, time, urllib.request, urllib.error
+from pathlib import Path
+
+GITHUB_REPO   = "soukainahabet/Basketball-DataMining"
+GITHUB_COMMIT = "49e9d2cb4e7521b07c062f29bb85e35585183682"   # commit publié du projet (vérifié)
+RAW_URL = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{GITHUB_COMMIT}/"
+
+# chemin dans le dépôt -> (SHA-256 attendu, taille attendue en octets)
+RESSOURCES = {
+    "data/raw/regular_season_totals_2010_2024.csv":
+        ("b63367be8c58155f978c841bb966f5b19e334cec833a37ddae2915a29cd352d9", 9_130_719),
+    "src/features.py":
+        ("3c01bf40d72815adf791ce4ef40d04ad8a74c02349c8ad015cc2ef1ff4b781e9", 6_514),
+}
+
+KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ or Path("/kaggle/working").is_dir()
+BASE = Path("/kaggle/working/basketball_data_mining") if KAGGLE else Path.cwd() / "basketball_data_mining"
+BASE_AFFICHE = str(BASE) if KAGGLE else "./basketball_data_mining"
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for bloc in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloc)
+    return h.hexdigest()
+
+def fichier_valide(path, empreinte, taille):
+    return path.is_file() and path.stat().st_size == taille and sha256(path) == empreinte
+
+def internet_disponible(timeout=10):
+    try:
+        urllib.request.urlopen(urllib.request.Request(RAW_URL + "src/features.py", method="HEAD"), timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+def telecharger(rel, empreinte, taille, essais=3):
+    dest = BASE / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fichier_valide(dest, empreinte, taille):
+        return "déjà présent"
+    tmp = dest.with_name(dest.name + ".part")
+    derniere_erreur = None
+    for essai in range(1, essais + 1):
+        try:
+            with urllib.request.urlopen(RAW_URL + rel, timeout=60) as r, open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
+            if tmp.stat().st_size == 0:
+                raise IOError("fichier téléchargé vide")
+            if tmp.stat().st_size != taille or sha256(tmp) != empreinte:
+                raise IOError(f"taille ou empreinte SHA-256 inattendue ({tmp.stat().st_size} octets)")
+            tmp.replace(dest)
+            return "téléchargé"
+        except urllib.error.HTTPError as e:
+            derniere_erreur = f"HTTP {e.code} pour {RAW_URL + rel}"
+            if e.code == 404:
+                break
+        except Exception as e:
+            derniere_erreur = str(e)
+        time.sleep(2 * essai)
+    if tmp.exists():
+        tmp.unlink()
+    raise RuntimeError(f"Échec du téléchargement de {rel} : {derniere_erreur}")
+
+print("Environnement :", "Kaggle" if KAGGLE else "hors Kaggle")
+print("Dossier de travail :", BASE_AFFICHE)
+
+manquants = [r for r, (e, t) in RESSOURCES.items() if not fichier_valide(BASE / r, e, t)]
+if manquants and not internet_disponible():
+    raise RuntimeError(
+        "Pas d'accès Internet : impossible de télécharger les données du projet.\n"
+        "Sur Kaggle : panneau Settings → Internet → On, puis Run All.\n"
+        f"(source : https://github.com/{GITHUB_REPO}, commit {GITHUB_COMMIT[:7]})")
+
+for rel, (empreinte, taille) in RESSOURCES.items():
+    etat = telecharger(rel, empreinte, taille)
+    print(f"  ✔ {rel:46s} {taille:>10,d} octets  SHA-256 vérifié ({etat})".replace(",", " "))
+""")
+
+md("### 0.3 Imports et configuration")
 code("""
+# 0.3 Imports et configuration
 import sys, inspect, json, warnings
 from pathlib import Path
 
@@ -84,23 +239,11 @@ from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_s
 from sklearn.exceptions import ConvergenceWarning
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=ConvergenceWarning)  # rég. logistique sans normalisation (voir 3.7)
-RAW_NAME = "regular_season_totals_2010_2024.csv"
-KAGGLE = Path("/kaggle/input").is_dir()
-if KAGGLE:
-    # Kaggle : entrées en lecture seule dans /kaggle/input/<dataset>/, sorties dans /kaggle/working
-    KIN = Path("/kaggle/input")
-    RAW = next(KIN.rglob(RAW_NAME), None)
-    FEAT = next(KIN.rglob("features.py"), None)
-    if RAW is None or FEAT is None:
-        raise FileNotFoundError(f"Ajoutez en entrée (Add Input) le Dataset contenant {RAW_NAME} et features.py.")
-    sys.path.insert(0, str(FEAT.parent))
-    ROOT = Path("/kaggle/working")
-else:
-    # Local : dépôt cloné, notebook lancé depuis la racine ou depuis notebooks/
-    ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-    sys.path.insert(0, str(ROOT / "src"))
-    RAW = ROOT / "data" / "raw" / RAW_NAME
+# Ressources téléchargées en 0.2 : module features.py et CSV original
+ROOT = BASE
+sys.path.insert(0, str(ROOT / "src"))
 import features as F
+RAW = ROOT / "data" / "raw" / "regular_season_totals_2010_2024.csv"
 
 PROC = ROOT / "data" / "processed"
 FIG = ROOT / "results" / "figures"
@@ -117,7 +260,7 @@ def save(fig, name):
     fig.savefig(FIG / f"{name}.png")
     plt.show()
 
-print("Environnement :", "Kaggle" if KAGGLE else "local")
+print("Environnement :", "Kaggle" if KAGGLE else "hors Kaggle", "| résultats écrits dans", BASE_AFFICHE)
 print("Python", sys.version.split()[0], "| pandas", pd.__version__,
       "| scikit-learn", __import__("sklearn").__version__)
 """)
@@ -230,7 +373,8 @@ ax.axhline(0.5, ls="--", c="grey", lw=1)
 ax.set_ylim(0.4, 0.65); ax.set_ylabel("% victoires à domicile"); ax.set_xlabel("")
 ax.set_title("Avantage du terrain : taux de victoire de l'équipe à domicile")
 save(fig, "04_avantage_domicile")
-print("Taux global de victoire à domicile :", round(home_rate.mean(), 4))
+print("Taux de victoire à domicile – moyenne des saisons :", round(home_rate.mean(), 4),
+      "| sur l'ensemble des matchs :", round((raw[raw["MATCHUP"].str.contains(" vs. ")]["WL"] == "W").mean(), 4))
 home_rate.round(3).to_frame("taux").T
 """)
 interp("home")
@@ -288,9 +432,12 @@ save(fig, "07_correlation_victoire")
 cw.round(3).to_frame("r_avec_victoire").T
 """)
 code("""
+# seaborn >= 0.13 : palette associée à hue ; seaborn 0.12 : palette associée à x (même rendu)
+_sns_v = tuple(int("".join(ch for ch in p if ch.isdigit()) or 0) for p in sns.__version__.split(".")[:2])
+_kw = dict(hue="WL", legend=False) if _sns_v >= (0, 13) else {}
 fig, axes = plt.subplots(1, 4, figsize=(13, 3.8))
 for ax, c in zip(axes, ["FG_PCT", "DREB", "AST", "TOV"]):
-    sns.boxplot(data=raw, x="WL", y=c, order=["L","W"], ax=ax, palette={"L":"#C44E52","W":"#4C72B0"}, hue="WL", legend=False)
+    sns.boxplot(data=raw, x="WL", y=c, order=["L","W"], ax=ax, palette={"L":"#C44E52","W":"#4C72B0"}, **_kw)
     ax.set_title(c); ax.set_xlabel("")
 fig.suptitle("Comparaison victoires (W) / défaites (L)", y=1.03); fig.tight_layout()
 save(fig, "08_boxplots_victoire")
@@ -484,21 +631,26 @@ pw.round(4)
 """)
 interp("windows")
 
-md("### 3.9 Sélection de variables : redondance des variables de différence")
+md("""
+### 3.9 Sélection de variables : redondance des variables de différence
+
+Les corrélations utilisées pour cette sélection sont calculées uniquement sur les saisons d'**entraînement et de validation** (2010-11 → 2021-22) : les saisons de test ne servent à aucun choix.
+""")
 code("""
 BEST_W = pw.mean(axis=1).idxmax()  # meilleure fenêtre (moyenne des deux modèles en validation)
 print("Fenêtre retenue :", BEST_W)
 g = gw[BEST_W]
+g_sel = g[g.SEASON_YEAR.isin(TRAIN + VAL)]   # sélection SANS les saisons de test
 dcols = cols_of(g, "diff")
-Cd = g[dcols].corr()
+Cd = g_sel[dcols].corr()
 fig, ax = plt.subplots(figsize=(10, 8.5))
 sns.heatmap(Cd, cmap="RdBu_r", center=0, vmin=-1, vmax=1, ax=ax, cbar_kws={"shrink": .7},
             xticklabels=[c.replace("DIFF_","") for c in dcols], yticklabels=[c.replace("DIFF_","") for c in dcols])
-ax.set_title(f"Corrélations entre variables DIFF_* (fenêtre : {BEST_W})")
+ax.set_title(f"Corrélations entre variables DIFF_* (fenêtre : {BEST_W}, entraînement + validation)")
 save(fig, "11_correlation_features")
 
 # Suppression gloutonne des variables corrélées à |r| > 0.85 (on garde la plus liée à la cible)
-target_corr = g[dcols].corrwith(g[Y]).abs().sort_values(ascending=False)
+target_corr = g_sel[dcols].corrwith(g_sel[Y]).abs().sort_values(ascending=False)
 selected = []
 for c in target_corr.index:
     if all(abs(Cd.loc[c, s]) <= 0.85 for s in selected):
@@ -820,8 +972,11 @@ nb = nbf.v4.new_notebook()
 nb["cells"] = cells
 nb["metadata"] = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
                   "language_info": {"name": "python"}}
-out = ROOT / "notebooks" / "basketball_data_mining.ipynb"
-best_w = I.get("_best_window", "10 matchs")
+# Format 4.4 sans identifiants de cellule : accepté par Kaggle, Jupyter et Colab
+nb["nbformat_minor"] = 4
+for c in cells:
+    c.pop("id", None)
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "notebooks" / "basketball_data_mining.ipynb"
 src = nbf.writes(nb)
 out.write_text(src, encoding="utf-8")
 print("Notebook écrit :", out, "|", len(cells), "cellules")

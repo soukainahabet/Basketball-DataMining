@@ -8,11 +8,13 @@ Le projet couvre toute la chaîne : observation des données, prétraitement, co
 
 | Livrable | Fichier |
 |---|---|
-| Notebook exécuté (avec sorties) | [`notebooks/basketball_data_mining.ipynb`](notebooks/basketball_data_mining.ipynb) |
-| Rapport académique (PDF, 21 pages) | [`reports/rapport_projet.pdf`](reports/rapport_projet.pdf) |
-| Présentation (PowerPoint, 12 diapositives) | [`presentation/presentation_basketball.pptx`](presentation/presentation_basketball.pptx) |
+| Notebook autonome exécuté (avec sorties) : s'exécute sur Kaggle avec Internet activé, sans fichier à ajouter | [`notebooks/basketball_data_mining.ipynb`](notebooks/basketball_data_mining.ipynb) |
+| Rapport académique (PDF, 21 pages) ¹ | [`reports/rapport_projet.pdf`](reports/rapport_projet.pdf) |
+| Présentation (PowerPoint, 12 diapositives) ¹ | [`presentation/presentation_basketball.pptx`](presentation/presentation_basketball.pptx) |
 | Graphiques (19 PNG) | [`results/figures/`](results/figures/) |
 | Métriques (CSV / JSON) | [`results/metrics/`](results/metrics/) |
+
+¹ Le rapport et la présentation ont été produits avant la correction méthodologique de la sélection de variables (voir la note de la section 5) : leurs chiffres de la **Random Forest** sont ceux de la version précédente (accuracy 0,640, importance de l'Elo 19 %). Le notebook, `results/` et ce README contiennent les résultats à jour (0,645 et 29,5 %). Les autres modèles et les conclusions sont inchangés.
 
 ---
 
@@ -59,7 +61,7 @@ Les choix de prétraitement et d'hyperparamètres sont faits par **validation te
 - **Méthodes comparées :**
   - normalisation : aucune / min-max / z-score ;
   - fenêtre glissante : 5 / 10 / 20 matchs / saison entière ;
-  - jeux de variables : sélection selon l'importance (19 variables retenues en itération 2).
+  - jeux de variables : variables domicile / extérieur séparées ou différences, puis filtre de redondance (|r| > 0,85) calculé **uniquement sur les saisons d'entraînement et de validation** (19 variables retenues en itération 2).
 - Les matchs de début de saison avec moins de 5 matchs d'historique sont exclus (15 549 matchs modélisés en itération 2).
 
 ### Algorithmes utilisés
@@ -74,7 +76,7 @@ Deux **références** sans apprentissage servent de point de comparaison : « l'
 ### Itérations
 
 - **Itération 1 :** fenêtre de 10 matchs, 34 variables, paramètres par défaut.
-- **Itération 2 :** fenêtre « saison entière » + Elo, 19 variables sélectionnées, hyperparamètres réglés par validation glissante (arbre : profondeur 4 ; K-NN : k = 601, pondération par distance ; Random Forest : `min_samples_leaf = 10` ; régression logistique : C = 0,001).
+- **Itération 2 :** fenêtre « saison entière » + Elo, 19 variables sélectionnées, hyperparamètres réglés par validation glissante (arbre : profondeur 4 ; K-NN : k = 601, pondération par distance ; Random Forest : `max_depth = 8`, `min_samples_leaf = 1` ; régression logistique : C = 0,001).
 
 ## 5. Résultats
 
@@ -84,7 +86,7 @@ Deux **références** sans apprentissage servent de point de comparaison : « l'
 |---|---|---|---|---|---|---|
 | Référence (domicile gagne) | 0,560 | 0,440 | 0,560 | 1,000 | 0,718 | 0,500 |
 | **Régression logistique** | **0,648** | **0,352** | 0,647 | 0,818 | **0,723** | **0,697** |
-| Random Forest | 0,640 | 0,360 | **0,649** | 0,780 | 0,709 | 0,686 |
+| Random Forest | 0,645 | 0,355 | **0,651** | 0,787 | 0,713 | 0,689 |
 | K-NN | 0,638 | 0,362 | 0,645 | 0,789 | 0,710 | 0,687 |
 | Arbre de décision | 0,637 | 0,363 | 0,644 | 0,791 | 0,710 | 0,683 |
 
@@ -93,7 +95,7 @@ Deux **références** sans apprentissage servent de point de comparaison : « l'
 | Modèle | Itération 1 | Itération 2 | Gain |
 |---|---|---|---|
 | Régression logistique | 0,616 | 0,648 | +3,3 pts |
-| Random Forest | 0,610 | 0,640 | +3,1 pts |
+| Random Forest | 0,610 | 0,645 | +3,5 pts |
 | K-NN | 0,567 | 0,638 | +7,1 pts |
 | Arbre de décision | 0,531 | 0,637 | +10,7 pts |
 
@@ -105,7 +107,7 @@ Deux **références** sans apprentissage servent de point de comparaison : « l'
 | Règle Elo (sans apprentissage) | 0,634 | [0,616 ; 0,653] |
 | Arbre de décision | 0,637 | [0,619 ; 0,656] |
 | K-NN | 0,638 | [0,620 ; 0,658] |
-| Random Forest | 0,640 | [0,622 ; 0,660] |
+| Random Forest | 0,645 | [0,626 ; 0,664] |
 | Régression logistique | 0,648 | [0,630 ; 0,667] |
 
 ### Interprétation
@@ -113,6 +115,8 @@ Deux **références** sans apprentissage servent de point de comparaison : « l'
 - Tous les modèles battent nettement la référence « domicile gagne » (+7,7 à +8,8 points d'accuracy).
 - Les écarts entre les quatre modèles finaux **ne sont pas significatifs** : leurs intervalles de confiance se chevauchent (marge d'environ ±1,8 point). Ils restent aussi proches de la règle Elo seule, qui résume déjà l'essentiel de l'information.
 - À titre de contre-exemple, un arbre entraîné sur les statistiques du match lui-même (fuite de données) atteint 0,832. Ce score est inutilisable en pratique, car ces statistiques ne sont connues qu'après le match.
+
+> **Note : correction de la sélection de variables.** Dans la version précédente, les corrélations utilisées pour le filtre de redondance (section 3.9 du notebook) étaient calculées sur toutes les saisons, y compris le test. Elles sont désormais calculées uniquement sur entraînement + validation, pour que le test ne serve à aucun choix. Les 19 variables retenues sont les mêmes, mais dans un ordre différent. La Random Forest, qui tire ses variables au hasard, en est le seul modèle affecté : accuracy 0,640 → 0,645 et nouveaux hyperparamètres (`max_depth = 8`, `min_samples_leaf = 1` au lieu de `None` et `10`). La régression logistique, l'arbre de décision et le K-NN sont strictement identiques.
 
 ## 6. Installation
 
@@ -138,48 +142,54 @@ Linux / macOS :
 
 ## 7. Exécution
 
-Les données sont déjà présentes dans `data/`. Les commandes ci-dessous sont données pour Windows ; sous Linux ou macOS, remplacez `.\.venv\Scripts\` par `.venv/bin/` et `\` par `/` dans les chemins.
+Le notebook est **autonome** : il télécharge lui-même le CSV et `src/features.py` depuis ce dépôt GitHub, au commit figé `49e9d2c`, et vérifie leurs empreintes SHA-256. Un accès Internet est donc nécessaire. Il écrit tous ses résultats dans `notebooks/basketball_data_mining/` (dossier ignoré par Git).
+
+Les commandes ci-dessous sont données pour Windows ; sous Linux ou macOS, remplacez `.\.venv\Scripts\` par `.venv/bin/`, `\` par `/` et `Copy-Item … -Force` par `cp`.
 
 ```powershell
-# 1. Générer puis exécuter le notebook (environ 3 minutes) : produit les figures et les métriques
+# 1. (Optionnel) Régénérer le notebook à partir de src/make_notebook.py et src/interpretations.py
+#    Le notebook produit est la version autonome publiée (sans sorties, avant exécution).
 .\.venv\Scripts\python.exe src\make_notebook.py
+
+# 2. Exécuter le notebook (environ 3 minutes, Internet requis)
 .\.venv\Scripts\jupyter.exe nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3000 notebooks\basketball_data_mining.ipynb
 
-# 2. Générer le rapport PDF et la présentation à partir des résultats
+# 3. (Optionnel) Reporter les figures et les métriques dans results/ du dépôt
+Copy-Item notebooks\basketball_data_mining\results\figures\*.png results\figures\ -Force
+Copy-Item notebooks\basketball_data_mining\results\metrics\* results\metrics\ -Force
+
+# 4. (Optionnel) Régénérer le rapport PDF et la présentation à partir de results/
 .\.venv\Scripts\python.exe src\build_report.py
 .\.venv\Scripts\python.exe src\build_presentation.py
 ```
 
 - Pour ouvrir le notebook de manière interactive : `pip install jupyterlab`, puis `jupyter lab`.
-- (Optionnel) Re-télécharger les données brutes : `https://raw.githubusercontent.com/NocturneBear/NBA-Data-2010-2024/main/regular_season_totals_2010_2024.csv`.
+- Les données brutes sont aussi présentes dans `data/raw/` (source : `https://raw.githubusercontent.com/NocturneBear/NBA-Data-2010-2024/main/regular_season_totals_2010_2024.csv`).
 - La graine aléatoire est fixée (`SEED = 42`) : deux exécutions successives du notebook donnent des sorties identiques.
 - Le rapport utilise la police Arial si elle est présente, et Helvetica sinon.
 
 ## 8. Exécution sur Kaggle
 
-Le notebook détecte automatiquement Kaggle (présence de `/kaggle/input`). Il lit alors le CSV et `features.py` dans le Dataset ajouté en entrée, et écrit ses résultats dans `/kaggle/working/results/`. Aucun accès Internet ni GPU n'est nécessaire, et aucune installation de paquet n'est requise : numpy, pandas, scikit-learn, matplotlib et seaborn sont préinstallés sur Kaggle.
-
-**Dataset Kaggle requis :** il doit contenir trois fichiers, tous présents dans ce dépôt :
-- `regular_season_totals_2010_2024.csv`, pris dans [`data/raw/`](data/raw/) (données brutes) ;
-- `features.py`, pris dans [`src/`](src/) ;
-- `SOURCE_LICENSE`, pris dans [`data/raw/`](data/raw/) (licence MIT des données).
-
-Ces trois fichiers sont préparés localement, dans un dossier non versionné, puis déposés manuellement sur Kaggle (**Create → New Dataset**). Ce Dataset doit être public pour que d'autres utilisateurs puissent l'ajouter en entrée.
+Le notebook est conçu pour être exécuté sur Kaggle **sans aucun fichier à ajouter** : seul le notebook est nécessaire.
 
 **Procédure :**
-1. Sur [kaggle.com](https://www.kaggle.com), cliquez sur **Create → New Notebook**.
-2. Menu **File → Import Notebook** : importez `notebooks/basketball_data_mining.ipynb`, soit en déposant le fichier, soit avec son lien GitHub.
-3. Dans le panneau de droite, cliquez sur **Add Input**, puis recherchez et ajoutez le Dataset contenant les trois fichiers ci-dessus.
-4. Dans **Settings**, choisissez **Accelerator : None**. Internet peut rester désactivé.
-5. Cliquez sur **Run All** (environ 5 à 10 minutes).
-6. Vérifications :
-   - la cellule 2 affiche `Environnement : Kaggle` ;
-   - la dernière cellule de code indique 19 figures ;
-   - les fichiers produits sont visibles dans l'onglet **Output**.
+1. Téléchargez [`notebooks/basketball_data_mining.ipynb`](notebooks/basketball_data_mining.ipynb) (bouton « Download raw file » sur GitHub).
+2. Sur [kaggle.com](https://www.kaggle.com), cliquez sur **Create → New Notebook**, puis **File → Import Notebook** et choisissez ce fichier.
+3. Dans le panneau **Settings** : **Internet → On** (indispensable) et **Accelerator : None** (aucun GPU n'est nécessaire).
+4. Cliquez sur **Run All** (environ 5 à 10 minutes sur un processeur Kaggle).
 
-Si le Dataset n'a pas été ajouté, la cellule 2 s'arrête avec un message explicite (« Ajoutez en entrée (Add Input) le Dataset… »).
+**Ce que fait le notebook (section 0) :**
+- **0.1** : vérifie numpy, pandas, scikit-learn, matplotlib et seaborn, et n'installe que ceux qui sont absents ou plus anciens que les versions testées (aucune installation sur l'image Kaggle standard) ;
+- **0.2** : télécharge `data/raw/regular_season_totals_2010_2024.csv` et `src/features.py` depuis ce dépôt, au commit figé `49e9d2c`, puis vérifie leur taille et leur empreinte SHA-256 ;
+- **0.3** : configure les imports et les chemins. Tous les résultats sont écrits dans `/kaggle/working/basketball_data_mining/` et sont visibles dans l'onglet **Output**.
 
-Les versions des bibliothèques installées sur Kaggle peuvent différer de celles de `requirements.txt`. Certains scores peuvent alors varier de quelques millièmes par rapport aux résultats publiés.
+**Vérifications après exécution :**
+- la cellule 0.2 affiche `Environnement : Kaggle` et deux lignes `SHA-256 vérifié` ;
+- la dernière cellule de code liste 14 fichiers de métriques et indique 19 figures.
+
+Si Internet n'est pas activé, la cellule 0.2 s'arrête avec un message explicite (« Pas d'accès Internet… Settings → Internet → On »).
+
+Les versions des bibliothèques installées sur Kaggle peuvent différer de celles de `requirements.txt`. Le notebook a été testé avec les versions de `requirements.txt` et avec des versions plus anciennes (numpy 1.26, pandas 2.2, scikit-learn 1.5, matplotlib 3.8, seaborn 0.12) : les résultats finaux étaient identiques. Le dépôt doit rester public et le commit `49e9d2c` doit rester disponible pour que le téléchargement fonctionne.
 
 ## 9. Structure du projet
 
@@ -189,10 +199,10 @@ Basketball-DataMining/
 │   ├── raw/                     # CSV d'origine + licence MIT et README de la source
 │   └── processed/               # données nettoyées et tables de variables
 ├── notebooks/
-│   └── basketball_data_mining.ipynb   # notebook principal (exécuté, avec sorties)
+│   └── basketball_data_mining.ipynb   # notebook autonome (exécuté, avec sorties)
 ├── src/
 │   ├── features.py              # nettoyage, moyennes glissantes sans fuite, Elo, découpage
-│   ├── make_notebook.py         # génère le notebook
+│   ├── make_notebook.py         # génère le notebook autonome
 │   ├── interpretations.py       # interprétations rédigées à partir des résultats réels
 │   ├── build_report.py          # génère le rapport PDF
 │   └── build_presentation.py    # génère la présentation PowerPoint

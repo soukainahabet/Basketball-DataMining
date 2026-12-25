@@ -39,3 +39,6 @@ DataMining.pdf
 
 # Fichiers préparés localement pour le dépôt manuel du Dataset Kaggle (copies de data/raw/ et src/)
 kaggle-dataset/
+
+# Dossier de travail créé par le notebook autonome lors d'une exécution locale (téléchargements et résultats)
+notebooks/basketball_data_mining/

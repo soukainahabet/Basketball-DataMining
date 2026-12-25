@@ -48,16 +48,16 @@
       "R_FG3_PCT",
       "R_DREB",
       "R_AST",
-      "R_TOV",
       "R_BLK",
-      "R_PF",
       "R_FG3A",
-      "R_FT_PCT",
+      "R_TOV",
       "R_STL",
+      "R_FT_PCT",
+      "R_PF",
       "R_OREB",
-      "R_FGA",
       "BACK_TO_BACK",
       "R_FTA",
+      "R_FGA",
       "REST_DAYS",
       "GAMES_PLAYED"
     ],
@@ -66,8 +66,8 @@
     "best_weights": "distance",
     "best_knn_scaler": "Aucune",
     "best_rf": {
-      "max_depth": null,
-      "min_samples_leaf": 10
+      "max_depth": 8,
+      "min_samples_leaf": 1
     },
     "best_C": 0.001
   },
@@ -139,12 +139,12 @@
       "roc_auc": 0.6828
     },
     "Random Forest": {
-      "accuracy": 0.6404,
-      "taux_erreur": 0.3596,
-      "precision": 0.649,
-      "recall": 0.7804,
-      "f1": 0.7087,
-      "roc_auc": 0.6858
+      "accuracy": 0.6448,
+      "taux_erreur": 0.3552,
+      "precision": 0.6515,
+      "recall": 0.7874,
+      "f1": 0.713,
+      "roc_auc": 0.6891
     },
     "K-NN": {
       "accuracy": 0.6383,
@@ -178,9 +178,9 @@
       "IC95_haut": 0.6578
     },
     "Random Forest": {
-      "accuracy": 0.6404,
-      "IC95_bas": 0.6222,
-      "IC95_haut": 0.66
+      "accuracy": 0.6448,
+      "IC95_bas": 0.6261,
+      "IC95_haut": 0.6639
     },
     "Rég. logistique": {
       "accuracy": 0.6483,

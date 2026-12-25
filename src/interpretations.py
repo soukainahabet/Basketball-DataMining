@@ -88,7 +88,7 @@ Ces constats orientent l'itération 2 : réglage de la complexité (profondeur, 
 
 "featuresets": """
 Les variables de **différence** (`DIFF_*`) font aussi bien ou mieux que les variables domicile et extérieur séparées, avec moins de variables (19-22 contre 34). Le modèle n'a plus à apprendre lui-même qu'il faut comparer les deux équipes.
-Retirer les 3 variables redondantes ne change pas la régression logistique (0,648 dans les deux cas) et coûte 0,5 point à la Random Forest, ce qui reste dans la marge de bruit. On garde le jeu réduit, plus **concis** et plus facile à interpréter.
+Retirer les 3 variables redondantes ne change pas la régression logistique (0,648 dans les deux cas) et coûte moins de 0,1 point à la Random Forest (0,6452 contre 0,6457), ce qui reste dans la marge de bruit. On garde le jeu réduit, plus **concis** et plus facile à interpréter.
 """,
 
 "dt_curve": """
@@ -104,17 +104,17 @@ Configuration retenue : k = 601, pondération par la distance, sans normalisatio
 
 "v2": """
 **Itération 2 :** tous les modèles atteignent 0,637 à 0,648 d'accuracy, soit **+7,7 à +8,8 points** au-dessus de la référence.
-La **régression logistique** est la meilleure (accuracy 0,648, F1 0,723, AUC 0,697). Viennent ensuite la Random Forest (0,640), le K-NN (0,638) et l'arbre de décision (0,637).
+La **régression logistique** est la meilleure (accuracy 0,648, F1 0,723, AUC 0,697). Viennent ensuite la Random Forest (0,645), le K-NN (0,638) et l'arbre de décision (0,637).
 Le *recall* élevé (≈ 0,78-0,82) contre une précision d'environ 0,65 montre que les modèles prédisent souvent une victoire à domicile : c'est l'avantage du terrain appris par les modèles.
 """,
 
 "v1v2": """
 Les améliorations de l'itération 2 profitent à tous les modèles. Les gains les plus importants concernent les modèles les plus sensibles au réglage de leur complexité : l'**arbre de décision gagne 10,7 points** (0,531 → 0,637) et le **K-NN 7,1 points** (0,567 → 0,638).
-La régression logistique (+3,3) et la Random Forest (+3,1) progressent surtout grâce aux nouvelles variables (Elo, différences, fenêtre sur la saison entière).
+La régression logistique (+3,3) et la Random Forest (+3,5) progressent surtout grâce aux nouvelles variables (Elo, différences, fenêtre sur la saison entière).
 """,
 
 "ci": """
-Les intervalles de confiance à 95 % des quatre modèles **se chevauchent largement** (environ ±1,8 point) : l'écart entre la régression logistique (0,648) et les autres modèles (0,637-0,640) **n'est pas statistiquement significatif** sur 2 300 matchs.
+Les intervalles de confiance à 95 % des quatre modèles **se chevauchent largement** (environ ±1,8 point) : l'écart entre la régression logistique (0,648) et les autres modèles (0,637-0,645) **n'est pas statistiquement significatif** sur 2 300 matchs.
 En revanche, tous les modèles sont **significativement meilleurs que la référence** « domicile gagne » (0,560, intervalle 0,541-0,580).
 La **règle Elo**, sans aucun apprentissage, atteint déjà 0,634. L'essentiel du pouvoir prédictif vient donc du **niveau global des équipes**. Les statistiques détaillées n'apportent qu'un gain modeste, de l'ordre de 0,5 à 1,5 point.
 """,
@@ -130,7 +130,7 @@ La référence, elle, fait l'inverse (0,580 puis 0,541) : l'avantage du terrain 
 """,
 
 "importance": """
-Dans la Random Forest, l'**Elo** est de loin la variable la plus importante (19 %). Suivent les points encaissés (8,6 %), l'adresse au tir (7,6 %) et les points marqués (7,4 %).
+Dans la Random Forest, l'**Elo** est de loin la variable la plus importante (29,5 %). Suivent les points encaissés (10,0 %), l'adresse au tir (8,9 %) et les points marqués (8,8 %).
 Le repos et les matchs consécutifs comptent peu (< 1 %).
 L'arbre de profondeur 3 n'utilise **que** la différence d'Elo (notée « ELO », équipe à domicile moins équipe à l'extérieur). Ses règles se lisent directement : quand l'équipe à domicile a plus de 3 points d'Elo d'avance, elle gagne dans 73 % des cas. Quand elle a plus de 224 points d'avance, elle gagne dans 89 % des cas.
 Cet arbre très simple obtient 0,637 sur le test, autant que l'arbre de profondeur 4. Il illustre bien le compromis entre précision et **concision** du cours.
@@ -147,7 +147,7 @@ Cette comparaison justifie toute la démarche : un score réaliste d'environ 64 
 **Ce qui a fonctionné**
 - Le **feature engineering sans fuite** : moyennes cumulées depuis le début de la saison, **Elo** et différences entre les deux équipes.
 - Le **réglage de la complexité** des modèles par validation temporelle glissante : de +3 à +11 points selon le modèle entre l'itération 1 et l'itération 2.
-- La **régression logistique** obtient le meilleur score (accuracy 0,648, F1 0,723, AUC 0,697). Les trois algorithmes du cours (arbre de décision, Random Forest, K-NN) arrivent juste derrière (0,637-0,640), et l'écart n'est pas statistiquement significatif.
+- La **régression logistique** obtient le meilleur score (accuracy 0,648, F1 0,723, AUC 0,697). Les trois algorithmes du cours (arbre de décision, Random Forest, K-NN) arrivent juste derrière (0,637-0,645), et l'écart n'est pas statistiquement significatif.
 
 **Facteurs de victoire.** Le niveau global de l'équipe (Elo, écart de points moyen) domine. Viennent ensuite l'adresse au tir, les points encaissés (défense), les rebonds défensifs et les passes décisives.
 

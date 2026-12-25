@@ -155,7 +155,33 @@ Les données sont déjà présentes dans `data/`. Les commandes ci-dessous sont 
 - La graine aléatoire est fixée (`SEED = 42`) : deux exécutions successives du notebook donnent des sorties identiques.
 - Le rapport utilise la police Arial si elle est présente, et Helvetica sinon.
 
-## 8. Structure du projet
+## 8. Exécution sur Kaggle
+
+Le notebook détecte automatiquement Kaggle (présence de `/kaggle/input`). Il lit alors le CSV et `features.py` dans le Dataset ajouté en entrée, et écrit ses résultats dans `/kaggle/working/results/`. Aucun accès Internet ni GPU n'est nécessaire, et aucune installation de paquet n'est requise : numpy, pandas, scikit-learn, matplotlib et seaborn sont préinstallés sur Kaggle.
+
+**Dataset Kaggle requis :** il doit contenir trois fichiers, tous présents dans ce dépôt :
+- `regular_season_totals_2010_2024.csv`, pris dans [`data/raw/`](data/raw/) (données brutes) ;
+- `features.py`, pris dans [`src/`](src/) ;
+- `SOURCE_LICENSE`, pris dans [`data/raw/`](data/raw/) (licence MIT des données).
+
+Ces trois fichiers sont préparés localement, dans un dossier non versionné, puis déposés manuellement sur Kaggle (**Create → New Dataset**). Ce Dataset doit être public pour que d'autres utilisateurs puissent l'ajouter en entrée.
+
+**Procédure :**
+1. Sur [kaggle.com](https://www.kaggle.com), cliquez sur **Create → New Notebook**.
+2. Menu **File → Import Notebook** : importez `notebooks/basketball_data_mining.ipynb`, soit en déposant le fichier, soit avec son lien GitHub.
+3. Dans le panneau de droite, cliquez sur **Add Input**, puis recherchez et ajoutez le Dataset contenant les trois fichiers ci-dessus.
+4. Dans **Settings**, choisissez **Accelerator : None**. Internet peut rester désactivé.
+5. Cliquez sur **Run All** (environ 5 à 10 minutes).
+6. Vérifications :
+   - la cellule 2 affiche `Environnement : Kaggle` ;
+   - la dernière cellule de code indique 19 figures ;
+   - les fichiers produits sont visibles dans l'onglet **Output**.
+
+Si le Dataset n'a pas été ajouté, la cellule 2 s'arrête avec un message explicite (« Ajoutez en entrée (Add Input) le Dataset… »).
+
+Les versions des bibliothèques installées sur Kaggle peuvent différer de celles de `requirements.txt`. Certains scores peuvent alors varier de quelques millièmes par rapport aux résultats publiés.
+
+## 9. Structure du projet
 
 ```
 Basketball-DataMining/
@@ -190,7 +216,7 @@ Basketball-DataMining/
 | 5. Tester et comparer plusieurs algorithmes | §4 à §6 |
 | 6. Évaluer et itérer pour améliorer | §5 et §6.1 |
 
-## 9. Limites de l'étude
+## 10. Limites de l'étude
 
 - Le dataset ne contient ni les blessures, ni la composition des effectifs, ni les cotes des bookmakers : une part importante de l'incertitude d'un match reste inaccessible.
 - Les matchs de début de saison (moins de 5 matchs d'historique) sont exclus.
@@ -198,7 +224,7 @@ Basketball-DataMining/
 - Le test porte sur deux saisons seulement ; les modèles finaux ne se distinguent pas de manière statistiquement significative.
 - Seule la saison régulière est modélisée ; les playoffs ne sont pas traités.
 
-## 10. Licence et références
+## 11. Licence et références
 
 - **Données :** © 2024 Vitalii Korolyk, [NocturneBear/NBA-Data-2010-2024](https://github.com/NocturneBear/NBA-Data-2010-2024), licence MIT (voir [`data/raw/SOURCE_LICENSE`](data/raw/SOURCE_LICENSE)). Statistiques d'origine : [NBA.com](https://www.nba.com/stats).
 - **Méthode Elo :** FiveThirtyEight, [*How We Calculate NBA Elo Ratings*](https://fivethirtyeight.com/features/how-we-calculate-nba-elo-ratings/).

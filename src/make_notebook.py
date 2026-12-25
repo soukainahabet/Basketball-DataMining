@@ -54,7 +54,13 @@ md("""
 1. Définition du problème → 2. Collecte et prétraitement → 3. Choix du modèle → 4. Évaluation → 5. Formalisation (rapport + présentation).
 """)
 
-md("## 0. Configuration de l'environnement")
+md("""
+## 0. Configuration de l'environnement
+
+Le notebook détecte automatiquement son environnement :
+- **en local** (dépôt cloné) : données lues dans `data/raw/`, module `src/features.py`, résultats écrits dans `results/` ;
+- **sur Kaggle** : le CSV et `features.py` sont cherchés dans les Datasets ajoutés en entrée (`/kaggle/input/`, en lecture seule), et les résultats sont écrits dans `/kaggle/working/`.
+""")
 code("""
 import sys, inspect, json, warnings
 from pathlib import Path
@@ -78,11 +84,24 @@ from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_s
 from sklearn.exceptions import ConvergenceWarning
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=ConvergenceWarning)  # rég. logistique sans normalisation (voir 3.7)
-ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-sys.path.insert(0, str(ROOT / "src"))
+RAW_NAME = "regular_season_totals_2010_2024.csv"
+KAGGLE = Path("/kaggle/input").is_dir()
+if KAGGLE:
+    # Kaggle : entrées en lecture seule dans /kaggle/input/<dataset>/, sorties dans /kaggle/working
+    KIN = Path("/kaggle/input")
+    RAW = next(KIN.rglob(RAW_NAME), None)
+    FEAT = next(KIN.rglob("features.py"), None)
+    if RAW is None or FEAT is None:
+        raise FileNotFoundError(f"Ajoutez en entrée (Add Input) le Dataset contenant {RAW_NAME} et features.py.")
+    sys.path.insert(0, str(FEAT.parent))
+    ROOT = Path("/kaggle/working")
+else:
+    # Local : dépôt cloné, notebook lancé depuis la racine ou depuis notebooks/
+    ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+    sys.path.insert(0, str(ROOT / "src"))
+    RAW = ROOT / "data" / "raw" / RAW_NAME
 import features as F
 
-RAW = ROOT / "data" / "raw" / "regular_season_totals_2010_2024.csv"
 PROC = ROOT / "data" / "processed"
 FIG = ROOT / "results" / "figures"
 MET = ROOT / "results" / "metrics"
@@ -98,6 +117,7 @@ def save(fig, name):
     fig.savefig(FIG / f"{name}.png")
     plt.show()
 
+print("Environnement :", "Kaggle" if KAGGLE else "local")
 print("Python", sys.version.split()[0], "| pandas", pd.__version__,
       "| scikit-learn", __import__("sklearn").__version__)
 """)

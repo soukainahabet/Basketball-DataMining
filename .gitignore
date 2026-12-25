@@ -36,3 +36,6 @@ desktop.ini
 
 # Support de cours du professeur (droits d'auteur de l'enseignant, non redistribuable)
 DataMining.pdf
+
+# Fichiers préparés localement pour le dépôt manuel du Dataset Kaggle (copies de data/raw/ et src/)
+kaggle-dataset/
